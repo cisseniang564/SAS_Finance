@@ -1,0 +1,319 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3          libname FINANCE ".";
+NOTE: Libref FINANCE was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_fe0f73b8cf334bb78dcc73d7cf1184ae
+4          /* small simulated price series standing in for the course's Cac40 / Bouygues data */
+5          data finance.cisse;
+6            retain cac40 4000 bouygues 30 seed1 12345 seed2 6789 h1 0.0001 h2 0.0002 e1 0 e2 0;
+7            do i=1 to 100;
+8              date = '02JAN2020'd + i;
+9              z1 = rannor(seed1);
+10             z2 = rannor(seed2);
+11             h1 = 0.00002 + 0.15*e1**2 + 0.8*h1;
+12             e1 = sqrt(h1)*z1;
+13             h2 = 0.00004 + 0.12*e2**2 + 0.8*h2;
+14             e2 = sqrt(h2)*(0.5*z1 + 0.87*z2);
+15             cac40 = cac40*exp(e1);
+16             bouygues = bouygues*exp(0.8*e1 + e2);
+17             output;
+18           end;
+19           format date date9.;
+20           keep date cac40 bouygues;
+21         run;
+
+NOTE: The data set FINANCE.CISSE has 100 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+22
+23         proc means data=Finance.cisse;
+24         var cac40 Bouygues;
+25         run;
+NOTE: There were 100 observations read from the data set FINANCE.CISSE.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+26         data finance.cisse;
+27         set Finance.cisse;
+28         rentacac=log(Cac40/lag(Cac40));
+29         renbouygues=log(Bouygues/lag(Bouygues));
+30         run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 28:19   1 at 29:25
+
+NOTE: There were 100 observations read from the data set FINANCE.CISSE.
+NOTE: The data set FINANCE.CISSE has 100 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+31         data finance.cisse;
+32         set finance.cisse;
+33         rentacac2=rentacac**2;
+34         renbouygues2=renbouygues**2;
+35         run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 33:19   1 at 34:25
+
+NOTE: There were 100 observations read from the data set FINANCE.CISSE.
+NOTE: The data set FINANCE.CISSE has 100 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+36         proc arima data=finance.cisse;
+37         identify var=rentacac2;
+38         run;
+39         proc arima data=finance.cisse;
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+40         identify var=renbouygues2;
+41         run;
+42         proc arima data=Finance.cisse; /* pour obtenir les corrélogrammes */
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+43         identify var=renbouygues nlag=24;
+44         run;
+45
+46         proc arima data=Finance.Cisse;
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+47         identify var=rentacac2 stationarity=(ADF=(5));
+48         run;
+49         proc means data=Finance.cisse;
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+50         var rentacac renbouygues;
+51         run;
+NOTE: There were 100 observations read from the data set FINANCE.CISSE.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+52         proc univariate data=Finance.Cisse;
+53         var rentacac;
+54         run;
+NOTE: There were 100 observations read from the data set FINANCE.CISSE.
+NOTE: PROCEDURE UNIVARIATE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+55         proc autoreg data=Finance.Cisse;
+56         model rentacac= /normal;
+57         run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+58         proc univariate data=Finance.Cisse;
+59         var renbouygues;
+60         run;
+NOTE: There were 100 observations read from the data set FINANCE.CISSE.
+NOTE: PROCEDURE UNIVARIATE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+61         proc autoreg data=Finance.Cisse;
+62         model renbouygues= /normal;
+63         run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+64         proc gplot data=Finance.cisse;
+65         symbol i=spline v=point h=2;
+66         plot cac40*Date;
+67         run;
+68         proc gplot data=Finance.cisse;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+69         symbol i=spline v=point h=2;
+70         plot Bouygues*Date;
+71         run;
+72         proc gplot data=Finance.cisse;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+73         symbol i=spline v=point h=2;
+74         plot rentacac*Date;
+75         run;
+76         proc gplot data=Finance.cisse;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+77         symbol i=spline v=point h=2 c=red;
+78         plot renbouygues*Date;
+79         run;
+80         proc arima data=Finance.Cisse;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+81         identify var=rentacac;
+82         run;
+83         quit;
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+84         proc arima data=Finance.Cisse;
+85         identify var=renbouygues;
+86         run;
+87         quit;
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+88
+89         proc arima data=Finance.Cisse;
+90         identify var=rentacac stationarity=(ADF=(0));
+91         run;
+92         proc arima data=Finance.Cisse;
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+93         identify var=renbouygues stationarity=(ADF=(0));
+94         run;
+95         proc autoreg data=Finance.Cisse;
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+96         model renbouygues=rentacac;
+97         run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+98         proc autoreg data=Finance.Cisse;
+99         model renbouygues=rentacac / ARCHTEST;
+100        output out=Finance.residus r=resid;
+101        run;
+NOTE: The data set FINANCE.RESIDUS has 100 observations and 8 variables.
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+102        data Finance.Rcarre;
+103        set Finance.residus;
+104        Residuaucarre=resid**2;
+105        run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 104:20
+
+NOTE: There were 100 observations read from the data set FINANCE.RESIDUS.
+NOTE: The data set FINANCE.RCARRE has 100 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+106        proc arima data=Finance.Rcarre;
+107        identify var=residuaucarre;
+108        run;
+109        proc autoreg data=Finance.Rcarre;
+NOTE: PROCEDURE ARIMA used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+110        model renbouygues=rentacac/garch=(q=2);
+111        run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+112        proc autoreg data=Finance.Rcarre;
+113        model renbouygues=rentacac/garch=(p=3,q=2);
+114        run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+115        proc autoreg data=Finance.Rcarre;
+116        model renbouygues=rentacac/garch=(p=3, mean=linear);
+117        run;
+WARNING: PROC AUTOREG GARCH=(P=3) specified without Q=; P= is ignored and Q=1 is assumed.
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+118        proc autoreg data=Finance.Rcarre;
+119        model renbouygues=rentacac/garch=(p=3,q=2, mean=linear);
+120        run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+121        proc autoreg data=Finance.Rcarre;
+122        model renbouygues=rentacac/garch=(p=1,q=1,type=integrated);
+123        run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+124        proc autoreg data=Finance.Rcarre;
+125        model renbouygues=rentacac/garch=(p=1, q=1, type=exp);
+126        run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+127        proc autoreg data=Finance.Rcarre;
+128        model renbouygues=rentacac/garch=(p=1, q=1, type=threshold);
+129        run;
+NOTE: PROCEDURE AUTOREG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_tp_fin",
+  "source_file": "TP_FIN.sas",
+  "source_blob_sha": "c1a48cc330274352bb80176246c3f5b6d92fbc4a",
+  "source_commit": "8f9c660982e75b1727d99c4bc70ede9c131b8325",
+  "notes": "TP_FIN.sas with the libname pointed at the bundle and a simulated 100-day Cac40/Bouygues series in autoexec.sas; the trailing PROC REG step is left out. Analysis steps unchanged."
+}
