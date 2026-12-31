@@ -1,0 +1,15 @@
+{
+  "_captured_at": "2026-12-31T06:58:06.397527Z",
+  "_captured_run_id": "r_fe0f73b8cf334bb78dcc73d7cf1184ae",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: PROCEDURE ARIMA used (Total process time):",
+    "NOTE: PROCEDURE AUTOREG used (Total process time):",
+    "NOTE: PROCEDURE MEANS used (Total process time):"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}
